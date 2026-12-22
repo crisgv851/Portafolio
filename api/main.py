@@ -4,7 +4,7 @@ from contextlib import closing
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="API de inventario")
+app = FastAPI(title="API de inventario", version="2.0")
 DB = os.getenv("DB_PATH", "inventario.db")
 
 
@@ -26,8 +26,23 @@ consultar("CREATE TABLE IF NOT EXISTS productos"
 
 
 @app.get("/productos")
-def listar():
-    return consultar("SELECT * FROM productos")[0]
+def listar(buscar: str = ""):
+    return consultar("SELECT * FROM productos WHERE nombre LIKE ?", (f"%{buscar}%",))[0]
+
+
+@app.get("/productos/resumen")
+def resumen():
+    return consultar(
+        "SELECT COUNT(*) AS productos, COALESCE(SUM(cantidad),0) AS unidades, "
+        "COALESCE(SUM(cantidad*precio),0) AS valor_total FROM productos")[0][0]
+
+
+@app.get("/productos/{id}")
+def obtener(id: int):
+    filas = consultar("SELECT * FROM productos WHERE id=?", (id,))[0]
+    if not filas:
+        raise HTTPException(404, "Producto no encontrado")
+    return filas[0]
 
 
 @app.post("/productos", status_code=201)
@@ -40,9 +55,9 @@ def crear(p: Producto):
 
 @app.put("/productos/{id}")
 def actualizar(id: int, p: Producto):
-    _, _, filas = consultar(
+    filas = consultar(
         "UPDATE productos SET nombre=?,cantidad=?,precio=? WHERE id=?",
-        (p.nombre, p.cantidad, p.precio, id))
+        (p.nombre, p.cantidad, p.precio, id))[2]
     if not filas:
         raise HTTPException(404, "Producto no encontrado")
     return {"id": id, **p.model_dump()}

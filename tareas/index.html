@@ -1,5 +1,25 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tablero de tareas</title><link rel="stylesheet" href="../estilos.css">
-<a href="../index.html">Volver</a><h1>Tablero de tareas</h1>
-<form id="f"><input id="t" placeholder="Nueva tarea" required><button>Agregar</button></form>
-<main id="tablero"></main><script src="app.js"></script></html>
+<title>TaskFlow</title><link rel="stylesheet" href="tareas.css">
+<section id="acceso">
+  <form id="login">
+    <h1>TaskFlow</h1><p>Organiza tu trabajo.</p>
+    <input id="correo" type="email" placeholder="Correo" required>
+    <input id="clave" type="password" placeholder="Contraseña (mínimo 8)" minlength="8" required>
+    <button value="login">Iniciar sesión</button>
+    <button value="registro" class="suave">Crear cuenta</button>
+    <p id="error" role="alert"></p>
+  </form>
+</section>
+<div id="app" hidden>
+  <header><h1>TaskFlow</h1><button id="salir" class="suave">Cerrar sesión</button></header>
+  <div id="stats"></div>
+  <form id="f">
+    <input id="titulo" placeholder="¿Qué hay que hacer?" required maxlength="150">
+    <input id="categoria" placeholder="Categoría" maxlength="30">
+    <select id="prioridad" aria-label="Prioridad"><option>Alta</option><option selected>Media</option><option>Baja</option></select>
+    <input id="fecha" type="date" aria-label="Fecha límite">
+    <button id="guardar">Agregar tarea</button>
+  </form>
+  <main id="tablero"></main>
+</div>
+<script src="app.js"></script></html>

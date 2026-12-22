@@ -1,6 +1,16 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Control de gastos</title><link rel="stylesheet" href="../estilos.css">
 <a href="../index.html">Volver</a><h1>Control de gastos</h1>
-<form id="f"><input id="d" placeholder="Descripción" required><input id="v" type="number" min="1" placeholder="Valor en COP" required>
-<select id="c"><option>Comida</option><option>Transporte</option><option>Hogar</option><option>Otros</option></select><button>Agregar</button></form>
-<h2 id="total"></h2><ul id="lista"></ul><script src="app.js"></script></html>
+<form id="f">
+  <input id="d" placeholder="Descripción" required>
+  <input id="v" type="number" min="1" placeholder="Valor en COP" required>
+  <input id="fecha" type="date" aria-label="Fecha" required>
+  <select id="c" aria-label="Categoría"><option>Comida</option><option>Transporte</option><option>Hogar</option><option>Otros</option></select>
+  <button id="guardar">Agregar</button>
+</form>
+<input id="presupuesto" type="number" min="0" placeholder="Presupuesto mensual">
+<input id="buscar" placeholder="Buscar gasto">
+<button id="exportar">Exportar CSV</button>
+<div class="panel"><h2 id="total"></h2><div id="resumen"></div></div>
+<ul id="lista"></ul>
+<script src="app.js"></script></html>
