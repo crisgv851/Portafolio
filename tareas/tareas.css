@@ -1,20 +1,28 @@
 :root{color-scheme:light dark;--bg:light-dark(#eef1fb,#0f1226);--card:light-dark(#fff,#1a1f3d);--tx:light-dark(#171c40,#ebedff);--ac:light-dark(#5140d9,#a99eff);--ln:light-dark(#d8dcf0,#323965)}
 *{box-sizing:border-box}
 body{margin:0 auto;max-width:76rem;padding:1.5rem 1rem;background:var(--bg);color:var(--tx);font:1rem/1.5 system-ui,sans-serif}
-input,select,button{font:inherit;padding:.65rem .9rem;border-radius:10px;border:1px solid var(--ln);background:var(--card);color:var(--tx)}
+input,select,button,textarea{font:inherit;padding:.6rem .8rem;border-radius:10px;border:1px solid var(--ln);background:var(--card);color:var(--tx);max-width:100%}
 button{background:var(--ac);color:var(--bg);font-weight:600;cursor:pointer}
 .suave{background:transparent;color:var(--ac)}
 [hidden]{display:none!important}
 #acceso{min-height:85vh;display:grid;place-items:center}
 #login{display:grid;gap:.7rem;width:min(24rem,100%);padding:2rem;background:var(--card);border-radius:20px;box-shadow:0 20px 50px #0003}
-header{display:flex;justify-content:space-between;align-items:center}
+header,.barra{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem}
+#banner{font-weight:700;color:var(--ac)}
 #stats,#tablero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:1rem}
-#stats div,#f,section.col{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:1rem}
+#stats div,#f,section.col,#calendario{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:1rem}
 #stats strong{display:block;font-size:2rem;color:var(--ac)}
-#f{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
-#titulo{flex:1 1 16rem}
+#f,nav{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0;align-items:center}
+#titulo,#subtareas{flex:1 1 16rem}
 article{border:1px solid var(--ln);border-left:6px solid #d99a1e;border-radius:12px;padding:.8rem;margin:.6rem 0}
 article.Alta{border-left-color:#d93a4a}
 article.Baja{border-left-color:#2a9d6f}
+article.vencida{outline:2px solid #d93a4a}
 article h3{margin:0}
+article label{display:block}
 article button,article select{font-size:.85rem;padding:.3rem .5rem;margin:.4rem .3rem 0 0}
+#calendario{overflow-x:auto}
+#dias{display:grid;grid-template-columns:repeat(7,minmax(5.5rem,1fr));gap:4px}
+.dia{border:1px solid var(--ln);border-radius:8px;min-height:6rem;padding:.3rem}
+.dia.hoy{border:2px solid var(--ac)}
+.dia button{display:block;width:100%;font-size:.75rem;padding:.2rem;margin-top:.2rem;text-align:left}

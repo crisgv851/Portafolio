@@ -11,15 +11,30 @@
   </form>
 </section>
 <div id="app" hidden>
-  <header><h1>TaskFlow</h1><button id="salir" class="suave">Cerrar sesión</button></header>
+  <header><h1>TaskFlow</h1><div><button id="avisos" class="suave">Activar avisos</button> <button id="salir" class="suave">Cerrar sesión</button></div></header>
+  <p id="banner" role="status"></p>
   <div id="stats"></div>
   <form id="f">
     <input id="titulo" placeholder="¿Qué hay que hacer?" required maxlength="150">
     <input id="categoria" placeholder="Categoría" maxlength="30">
     <select id="prioridad" aria-label="Prioridad"><option>Alta</option><option selected>Media</option><option>Baja</option></select>
-    <input id="fecha" type="date" aria-label="Fecha límite">
+    <label>Fecha límite <input id="fecha" type="date"></label>
+    <label>Repetir <select id="repetir"><option>No</option><option>Diaria</option><option>Semanal</option><option>Mensual</option></select></label>
+    <label>Recordarme <input id="recordar" type="datetime-local"></label>
+    <textarea id="subtareas" rows="2" placeholder="Subtareas, una por línea"></textarea>
     <button id="guardar">Agregar tarea</button>
+    <button type="button" id="cancelar" class="suave">Limpiar</button>
   </form>
+  <nav>
+    <input id="buscar" placeholder="Buscar">
+    <select id="fPrioridad" aria-label="Filtrar prioridad"><option value="">Toda prioridad</option><option>Alta</option><option>Media</option><option>Baja</option></select>
+    <select id="fCategoria" aria-label="Filtrar categoría"></select>
+    <button id="vista" class="suave">Ver calendario</button>
+  </nav>
   <main id="tablero"></main>
+  <section id="calendario" hidden>
+    <div class="barra"><button id="antes" class="suave">Anterior</button><h2 id="mes"></h2><button id="despues" class="suave">Siguiente</button></div>
+    <div id="dias"></div>
+  </section>
 </div>
 <script src="app.js"></script></html>

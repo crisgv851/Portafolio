@@ -1,13 +1,14 @@
-import hashlib, hmac, os, secrets, sqlite3, time
+import calendar, hashlib, hmac, json, os, secrets, sqlite3, time
 from contextlib import closing
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 BASE = Path(__file__).parent
-app = FastAPI(title="TaskFlow")
+app = FastAPI(title="TaskFlow", version="2.0")
 
 
 def db(sql, params=()):
@@ -22,10 +23,21 @@ db("CREATE TABLE IF NOT EXISTS sesiones(token TEXT PRIMARY KEY, usuario INTEGER,
 db("CREATE TABLE IF NOT EXISTS tareas(id INTEGER PRIMARY KEY, usuario INTEGER, titulo TEXT, "
    "estado TEXT, prioridad TEXT, categoria TEXT, fecha TEXT)")
 
+columnas = [c["name"] for c in db("PRAGMA table_info(tareas)")[0]]
+for nombre, tipo in [("repetir", "TEXT DEFAULT 'No'"), ("recordar", "TEXT DEFAULT ''"),
+                     ("subtareas", "TEXT DEFAULT '[]'")]:
+    if nombre not in columnas:
+        db(f"ALTER TABLE tareas ADD COLUMN {nombre} {tipo}")
+
 
 class Cuenta(BaseModel):
     correo: str = Field(pattern=r"^\S+@\S+\.\S+$")
     clave: str = Field(min_length=8, max_length=100)
+
+
+class Sub(BaseModel):
+    nombre: str
+    lista: bool = False
 
 
 class Tarea(BaseModel):
@@ -34,6 +46,23 @@ class Tarea(BaseModel):
     prioridad: Literal["Alta", "Media", "Baja"] = "Media"
     categoria: str = Field("General", max_length=30)
     fecha: str = ""
+    repetir: Literal["No", "Diaria", "Semanal", "Mensual"] = "No"
+    recordar: str = ""
+    subtareas: list[Sub] = []
+
+    @field_validator("fecha")
+    @classmethod
+    def validar_fecha(cls, v):
+        if v:
+            date.fromisoformat(v)
+        return v
+
+    @field_validator("recordar")
+    @classmethod
+    def validar_recordatorio(cls, v):
+        if v:
+            datetime.fromisoformat(v)
+        return v
 
 
 def cifrar(clave, sal):
@@ -73,24 +102,55 @@ def login(c: Cuenta):
     return sesion(filas[0]["id"])
 
 
+def valores(t):
+    return (t.titulo, t.estado, t.prioridad, t.categoria, t.fecha, t.repetir, t.recordar,
+            json.dumps([s.model_dump() for s in t.subtareas]))
+
+
+def insertar(t, uid):
+    return db("INSERT INTO tareas(titulo,estado,prioridad,categoria,fecha,repetir,recordar,subtareas,usuario) "
+              "VALUES(?,?,?,?,?,?,?,?,?)", (*valores(t), uid))[1]
+
+
+def siguiente(fecha, repetir):
+    if repetir == "Diaria":
+        return fecha + timedelta(days=1)
+    if repetir == "Semanal":
+        return fecha + timedelta(weeks=1)
+    anio, mes = (fecha.year + 1, 1) if fecha.month == 12 else (fecha.year, fecha.month + 1)
+    return date(anio, mes, min(fecha.day, calendar.monthrange(anio, mes)[1]))
+
+
 @app.get("/api/tareas")
 def listar(uid: int = Depends(actual)):
-    return db("SELECT * FROM tareas WHERE usuario=? ORDER BY id DESC", (uid,))[0]
+    filas = db("SELECT * FROM tareas WHERE usuario=? ORDER BY id DESC", (uid,))[0]
+    for f in filas:
+        f["subtareas"] = json.loads(f["subtareas"])
+    return filas
 
 
 @app.post("/api/tareas", status_code=201)
 def crear(t: Tarea, uid: int = Depends(actual)):
-    nuevo = db("INSERT INTO tareas(usuario,titulo,estado,prioridad,categoria,fecha) VALUES(?,?,?,?,?,?)",
-               (uid, t.titulo, t.estado, t.prioridad, t.categoria, t.fecha))[1]
-    return {"id": nuevo}
+    return {"id": insertar(t, uid)}
 
 
 @app.put("/api/tareas/{id}")
 def editar(id: int, t: Tarea, uid: int = Depends(actual)):
-    n = db("UPDATE tareas SET titulo=?,estado=?,prioridad=?,categoria=?,fecha=? WHERE id=? AND usuario=?",
-           (t.titulo, t.estado, t.prioridad, t.categoria, t.fecha, id, uid))[2]
-    if not n:
+    previa = db("SELECT estado FROM tareas WHERE id=? AND usuario=?", (id, uid))[0]
+    if not previa:
         raise HTTPException(404, "Tarea no encontrada")
+    if t.estado == "Hecho" and previa[0]["estado"] != "Hecho" and t.repetir != "No" and t.fecha:
+        vieja = date.fromisoformat(t.fecha)
+        nueva = siguiente(vieja, t.repetir)
+        aviso = ""
+        if t.recordar:
+            aviso = (datetime.fromisoformat(t.recordar) + (nueva - vieja)).isoformat(timespec="minutes")
+        insertar(t.model_copy(update={
+            "estado": "Pendiente", "fecha": nueva.isoformat(), "recordar": aviso,
+            "subtareas": [Sub(nombre=s.nombre) for s in t.subtareas]}), uid)
+        t.repetir = "No"
+    db("UPDATE tareas SET titulo=?,estado=?,prioridad=?,categoria=?,fecha=?,repetir=?,recordar=?,subtareas=? "
+       "WHERE id=? AND usuario=?", (*valores(t), id, uid))
     return {"id": id}
 
 
