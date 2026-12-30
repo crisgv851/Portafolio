@@ -173,3 +173,71 @@ def script():
 @app.get("/tareas.css")
 def estilo():
     return FileResponse(BASE / "tareas.css")
+
+
+
+# Etapa 3: historial, temporizador y Excel
+from io import BytesIO
+from fastapi import Response
+from openpyxl import Workbook
+
+db("CREATE TABLE IF NOT EXISTS historial(id INTEGER PRIMARY KEY, usuario INTEGER, tarea_id INTEGER, "
+   "tarea TEXT, accion TEXT, momento TEXT DEFAULT (datetime('now','localtime')))")
+
+for nombre, evento, fila, accion in [
+    ("h_crear", "INSERT", "new", "'Creada'"),
+    ("h_editar", "UPDATE", "new",
+     "CASE WHEN old.estado <> new.estado THEN 'Estado: ' || new.estado ELSE 'Editada' END"),
+    ("h_borrar", "DELETE", "old", "'Eliminada'"),
+]:
+    db(f"CREATE TRIGGER IF NOT EXISTS {nombre} AFTER {evento} ON tareas BEGIN "
+       f"INSERT INTO historial(usuario,tarea_id,tarea,accion) "
+       f"VALUES({fila}.usuario,{fila}.id,{fila}.titulo,{accion}); END")
+
+
+class Tiempo(BaseModel):
+    tarea_id: int
+    minutos: int = Field(ge=1, le=180)
+
+
+@app.post("/api/tiempo", status_code=201)
+def tiempo(t: Tiempo, uid: int = Depends(actual)):
+    n = db("INSERT INTO historial(usuario,tarea_id,tarea,accion) "
+           "SELECT usuario,id,titulo,? FROM tareas WHERE id=? AND usuario=?",
+           (f"Sesión de {t.minutos} min", t.tarea_id, uid))[2]
+    if not n:
+        raise HTTPException(404, "Tarea no encontrada")
+    return {"ok": True}
+
+
+@app.get("/api/productividad")
+def productividad(uid: int = Depends(actual)):
+    historial = db("SELECT tarea,accion,momento FROM historial WHERE usuario=? ORDER BY id DESC LIMIT 30", (uid,))[0]
+    dias = db("SELECT date(momento) AS dia, COUNT(DISTINCT tarea_id) AS total FROM historial "
+              "WHERE usuario=? AND accion='Estado: Hecho' GROUP BY dia", (uid,))[0]
+    return {"historial": historial, "dias": {d["dia"]: d["total"] for d in dias}}
+
+
+@app.get("/api/excel")
+def excel(uid: int = Depends(actual)):
+    libro = Workbook()
+    hoja = libro.active
+    hoja.title = "Tareas"
+    claves = ["titulo", "estado", "prioridad", "categoria", "fecha"]
+    hoja.append(["Título", "Estado", "Prioridad", "Categoría", "Fecha límite"])
+    for t in listar(uid):
+        hoja.append([t[k] for k in claves])
+        for celda in hoja[hoja.max_row]:
+            celda.data_type = "s"
+    hoja.column_dimensions["A"].width = 40
+    for letra in "BCDE":
+        hoja.column_dimensions[letra].width = 16
+    salida = BytesIO()
+    libro.save(salida)
+    return Response(salida.getvalue(),
+                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+@app.get("/etapa3.js")
+def script_etapa3():
+    return FileResponse(BASE / "etapa3.js")
